@@ -22,7 +22,7 @@ The platform answers four vital questions for student career readiness:
 1. **What skills does a student currently have?** (Skill Tracker & Benchmarks)
 2. **What skills do companies currently require?** (Company Requirements Analyzer & Skill Gaps)
 3. **What should the student learn next?** (AI Study Planner & Custom Sprints)
-4. **How consistently is the student preparing?** (GitHub/LeetCode-style Contribution Heatmap & Streak Tracker)
+4. **How consistently is the student preparing?** (GitHub/LeetCode-style Contribution Heatmap & Streak Tracker).
 
 ---
 
