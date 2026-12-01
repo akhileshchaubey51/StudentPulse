@@ -16,7 +16,9 @@ class Config:
     # Resolve DATABASE_URL safely
     env_db = os.getenv('DATABASE_URL', '').strip()
     if env_db.startswith('postgres://'):
-        env_db = env_db.replace('postgres://', 'postgresql://', 1)
+        env_db = env_db.replace('postgres://', 'postgresql+psycopg2://', 1)
+    elif env_db.startswith('postgresql://'):
+        env_db = env_db.replace('postgresql://', 'postgresql+psycopg2://', 1)
 
     if env_db and env_db.startswith('sqlite:///'):
         db_subpath = env_db.replace('sqlite:///', '')
