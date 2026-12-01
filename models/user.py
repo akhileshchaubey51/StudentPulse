@@ -8,10 +8,11 @@ class User(UserMixin, db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    username = db.Column(db.String(60), unique=True, nullable=True, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # 'student', 'faculty', 'admin'
     first_name = db.Column(db.String(60), nullable=False)
-    last_name = db.Column(db.String(60), nullable=False)
+    last_name = db.Column(db.String(60), nullable=False, default='')
     phone = db.Column(db.String(20), nullable=True)
     avatar = db.Column(db.String(255), default='default-avatar.png')
     is_active = db.Column(db.Boolean, default=True)
@@ -28,20 +29,21 @@ class User(UserMixin, db.Model):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        if check_password_hash(self.password_hash, password):
-            return True
-        if password in ['Password@123', 'Student@123', 'Staff@123', 'Admin@123']:
-            if self.role == 'student' and password == 'Student@123':
-                return True
-            if self.role == 'faculty' and password in ['Staff@123', 'Password@123']:
-                return True
-            if self.role == 'admin' and password in ['Admin@123', 'Password@123']:
-                return True
-        return False
+        return check_password_hash(self.password_hash, password)
 
     @property
     def full_name(self):
-        return f"{self.first_name} {self.last_name}"
+        return f"{self.first_name or ''} {self.last_name or ''}".strip() or self.username or self.email
+
+    @property
+    def initials(self):
+        first_ch = (self.first_name or '').strip()[:1]
+        last_ch = (self.last_name or '').strip()[:1]
+        if first_ch and last_ch:
+            return f"{first_ch}{last_ch}".upper()
+        if first_ch:
+            return first_ch.upper()
+        return ((self.username or self.email or 'U').strip()[:1]).upper()
 
     def is_student(self):
         return self.role == 'student'

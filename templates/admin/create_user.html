@@ -1,70 +1,158 @@
 {% extends "base.html" %}
 
-{% block title %}Provision User Account{% endblock %}
+{% block title %}Add Staff / Admin / User{% endblock %}
 
 {% block content %}
-<div class="mb-3">
-    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to Users</a>
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Users
+    </a>
+    <span class="badge bg-light text-dark border px-3 py-2">
+        <i class="bi bi-shield-lock-fill text-primary me-1"></i> Admin-Only Provisioning (Staff &amp; Admin cannot self-register)
+    </span>
 </div>
 
 <div class="row justify-content-center">
     <div class="col-lg-8">
         <div class="pulse-card">
-            <h4 class="fw-bold mb-3"><i class="bi bi-person-plus text-primary me-1"></i> Provision New User</h4>
-            <form method="POST">
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">First Name</label>
-                        <input type="text" name="first_name" class="form-control" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Last Name</label>
-                        <input type="text" name="last_name" class="form-control" required>
-                    </div>
-                </div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-person-plus-fill text-primary me-1"></i> Add Staff / Admin Account</h4>
+            <p class="text-muted small mb-4">Only Administrators can create Staff (Faculty) and Admin accounts.</p>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Email Address</label>
-                        <input type="email" name="email" class="form-control" placeholder="user@kiet.edu" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Initial Password</label>
-                        <input type="password" name="password" class="form-control" required>
-                    </div>
-                </div>
-
+            <form method="POST" autocomplete="off">
+                <!-- Role Selection -->
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold">Assigned Role</label>
-                    <select name="role" class="form-select" id="roleSelect" onchange="toggleRoleFields()">
-                        <option value="student" selected>Student</option>
-                        <option value="faculty">Faculty</option>
+                    <label class="form-label small fw-semibold">Account Role *</label>
+                    <select name="role" class="form-select" id="roleSelect" onchange="toggleRoleFields()" required>
+                        <option value="faculty" {% if selected_role == 'faculty' %}selected{% endif %}>Staff / Faculty Mentor</option>
+                        <option value="admin" {% if selected_role == 'admin' %}selected{% endif %}>Administrator (Admin)</option>
+                        <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
                     </select>
                 </div>
 
-                <div id="studentFields">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Enrollment Number</label>
-                            <input type="text" name="enrollment_number" class="form-control" placeholder="EN23CS1001">
+                <!-- Basic Details -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">First Name *</label>
+                        <input type="text" name="first_name" class="form-control" placeholder="e.g. Rajesh" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Last Name *</label>
+                        <input type="text" name="last_name" class="form-control" placeholder="e.g. Sharma" required>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Username (Optional)</label>
+                        <input type="text" name="username" class="form-control" placeholder="e.g. rajesh_staff">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Mobile No. (Optional)</label>
+                        <input type="tel" name="phone" class="form-control" placeholder="e.g. 9876543210">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">KIET Email Address *</label>
+                        <input type="email" name="email" class="form-control" placeholder="name@kiet.edu" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Password *</label>
+                        <input type="password" name="password" class="form-control" placeholder="Set account password" autocomplete="new-password" required>
+                    </div>
+                </div>
+
+                <!-- Staff / Faculty Fields -->
+                <div id="facultyFields">
+                    <div class="border rounded-3 p-3 bg-light mb-3">
+                        <div class="fw-bold small text-primary mb-2"><i class="bi bi-person-workspace me-1"></i> Staff / Faculty Details</div>
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Faculty / Staff ID</label>
+                                <input type="text" name="faculty_id" class="form-control" placeholder="Auto-generated if empty (e.g. FAC-KIET-02)">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Designation</label>
+                                <input type="text" name="designation" class="form-control" placeholder="e.g. Assistant Professor & Placement Mentor">
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Graduation Year</label>
-                            <input type="number" name="graduation_year" class="form-control" value="2026">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Cabin Room</label>
+                                <input type="text" name="cabin_room" class="form-control" placeholder="e.g. Block C - 304">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Office Hours</label>
+                                <input type="text" name="office_hours" class="form-control" placeholder="e.g. Mon-Fri 2:00 PM - 4:00 PM">
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mb-3">
+                <!-- Admin Fields -->
+                <div id="adminFields" style="display: none;">
+                    <div class="border rounded-3 p-3 bg-light mb-3">
+                        <div class="fw-bold small text-warning mb-2"><i class="bi bi-shield-check me-1"></i> Administrator Details</div>
+                        <div>
+                            <label class="form-label small fw-semibold">Admin Code</label>
+                            <input type="text" name="admin_code" class="form-control" placeholder="Auto-generated if empty (e.g. ADM-KIET-02)">
+                            <div class="form-text">New Admin accounts get full administrative access to manage students, staff, drives, and catalogs.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Student Fields -->
+                <div id="studentFields" style="display: none;">
+                    <div class="border rounded-3 p-3 bg-light mb-3">
+                        <div class="fw-bold small text-success mb-2"><i class="bi bi-mortarboard-fill me-1"></i> Student Details</div>
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Enrollment / Roll Number</label>
+                                <input type="text" name="enrollment_number" class="form-control" placeholder="Auto-generated if empty">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Graduation Year</label>
+                                <input type="number" name="graduation_year" class="form-control" placeholder="e.g. 2026" min="2020" max="2035">
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Course</label>
+                                <select name="course" class="form-select" id="adminCourseSelect" onchange="toggleAdminBranch()">
+                                    <option value="B.Tech">B.Tech</option>
+                                    <option value="M.Tech">M.Tech</option>
+                                    <option value="BCA">BCA</option>
+                                    <option value="MCA">MCA</option>
+                                    <option value="BBA">BBA</option>
+                                    <option value="MBA">MBA</option>
+                                    <option value="B.Pharma">B.Pharma</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6" id="adminBranchWrap">
+                                <label class="form-label small fw-semibold">Branch (B.Tech)</label>
+                                <input type="text" name="branch" class="form-control" placeholder="e.g. CSE">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Academic Department (Shown for Student & Staff) -->
+                <div class="mb-4" id="departmentFieldWrap">
                     <label class="form-label small fw-semibold">Academic Department</label>
                     <select name="department" class="form-select">
                         {% for d in departments %}
                             <option value="{{ d.name }}">{{ d.name }} ({{ d.code }})</option>
                         {% endfor %}
+                        <option value="Department of Business Administration (BBA)">Department of Business Administration (BBA)</option>
+                        <option value="Department of Management Studies (MBA)">Department of Management Studies (MBA)</option>
+                        <option value="Department of Computer Applications (BCA)">Department of Computer Applications (BCA)</option>
                     </select>
                 </div>
 
-                <button type="submit" class="btn btn-pulse-primary py-2 px-4">Create Account</button>
+                <button type="submit" class="btn btn-pulse-primary py-2 px-4">
+                    <i class="bi bi-check-circle me-1"></i> Create Account
+                </button>
             </form>
         </div>
     </div>
@@ -75,12 +163,20 @@
 <script>
 function toggleRoleFields() {
     const role = document.getElementById('roleSelect').value;
-    const sf = document.getElementById('studentFields');
-    if (role === 'student') {
-        sf.style.display = 'block';
-    } else {
-        sf.style.display = 'none';
-    }
+    document.getElementById('studentFields').style.display = role === 'student' ? 'block' : 'none';
+    document.getElementById('facultyFields').style.display = role === 'faculty' ? 'block' : 'none';
+    document.getElementById('adminFields').style.display = role === 'admin' ? 'block' : 'none';
+    document.getElementById('departmentFieldWrap').style.display = role === 'admin' ? 'none' : 'block';
 }
+
+function toggleAdminBranch() {
+    const course = document.getElementById('adminCourseSelect').value;
+    document.getElementById('adminBranchWrap').style.display = course === 'B.Tech' ? 'block' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    toggleRoleFields();
+    toggleAdminBranch();
+});
 </script>
 {% endblock %}

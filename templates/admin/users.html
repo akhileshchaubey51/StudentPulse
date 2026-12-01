@@ -8,9 +8,20 @@
         <h3 class="fw-bold mb-1">User Account Management</h3>
         <p class="text-muted small mb-0">Manage roles, activate or deactivate accounts, and inspect authentication records.</p>
     </div>
-    <a href="{{ url_for('admin.create_user') }}" class="btn btn-pulse-primary btn-sm">
-        <i class="bi bi-person-plus-fill me-1"></i> Provision New User
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('admin.export_users', role=role_filter) }}" class="btn btn-outline-primary btn-sm fw-semibold">
+            <i class="bi bi-download me-1"></i> Download CSV
+        </a>
+        <a href="{{ url_for('admin.create_user', role='faculty') }}" class="btn btn-pulse-primary btn-sm">
+            <i class="bi bi-person-workspace me-1"></i> Add Staff / Faculty
+        </a>
+        <a href="{{ url_for('admin.create_user', role='admin') }}" class="btn btn-outline-dark btn-sm fw-semibold">
+            <i class="bi bi-shield-plus me-1"></i> Add Admin
+        </a>
+        <a href="{{ url_for('admin.create_user', role='student') }}" class="btn btn-outline-success btn-sm fw-semibold">
+            <i class="bi bi-mortarboard me-1"></i> Add Student
+        </a>
+    </div>
 </div>
 
 <div class="pulse-card">
@@ -36,7 +47,8 @@
             <thead class="table-light">
                 <tr>
                     <th>User</th>
-                    <th>Email</th>
+                    <th>Contact &amp; Email</th>
+                    <th>Academic / ID</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Created At</th>
@@ -48,13 +60,42 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle bg-light border text-center fw-bold" style="width:32px;height:32px;line-height:30px;">
-                                    {{ u.first_name[0] }}
+                                {% if u.avatar and u.avatar != 'default-avatar.png' %}
+                                    <img src="{{ url_for('static', filename=u.avatar) }}" alt="Avatar" class="rounded-circle border" style="width:32px;height:32px;object-fit:cover;">
+                                {% else %}
+                                    <div class="rounded-circle bg-light border text-center fw-bold" style="width:32px;height:32px;line-height:30px;font-size:0.78rem;">
+                                        {{ u.initials }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold small">{{ u.full_name }}</div>
+                                    {% if u.username %}
+                                        <div class="text-muted" style="font-size:0.74rem;">@{{ u.username }}</div>
+                                    {% endif %}
                                 </div>
-                                <span class="fw-bold small">{{ u.full_name }}</span>
                             </div>
                         </td>
-                        <td class="small">{{ u.email }}</td>
+                        <td class="small">
+                            <div>{{ u.email }}</div>
+                            {% if u.phone %}
+                                <div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-telephone me-1"></i>{{ u.phone }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if u.role == 'student' and u.student_profile %}
+                                <div class="fw-semibold">{{ u.student_profile.enrollment_number }}</div>
+                                <div class="text-muted" style="font-size:0.74rem;">
+                                    {{ u.student_profile.course }}{% if u.student_profile.branch %} ({{ u.student_profile.branch }}){% endif %} &bull; {{ u.student_profile.department }}
+                                </div>
+                            {% elif u.role == 'faculty' and u.faculty_profile %}
+                                <div class="fw-semibold">{{ u.faculty_profile.faculty_id }}</div>
+                                <div class="text-muted" style="font-size:0.74rem;">{{ u.faculty_profile.department }}</div>
+                            {% elif u.role == 'admin' and u.admin_profile %}
+                                <div class="fw-semibold">{{ u.admin_profile.admin_code }}</div>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
                         <td>
                             <span class="badge {% if u.role == 'student' %}badge-soft-green{% elif u.role == 'faculty' %}badge-soft-blue{% else %}badge-soft-yellow{% endif %} text-capitalize">
                                 {{ u.role }}

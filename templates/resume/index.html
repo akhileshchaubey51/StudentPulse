@@ -31,7 +31,7 @@
             <h5 class="fw-bold mb-3"><i class="bi bi-shield-check text-success me-1"></i> Verified Synced Data</h5>
             <div class="mb-3">
                 <span class="fw-semibold small d-block">Education:</span>
-                <p class="small text-muted mb-0">{{ profile.course }} in {{ profile.branch }} &bull; CGPA: {{ profile.cgpa }} &bull; {{ profile.college }} ({{ profile.graduation_year }})</p>
+                <p class="small text-muted mb-0">{{ profile.course }}{% if profile.branch %} in {{ profile.branch }}{% endif %} &bull; CGPA: {{ profile.cgpa }} &bull; {{ profile.college }} ({{ profile.graduation_year }})</p>
             </div>
             <div class="mb-3">
                 <span class="fw-semibold small d-block">Technical Skills ({{ skills|length }}):</span>

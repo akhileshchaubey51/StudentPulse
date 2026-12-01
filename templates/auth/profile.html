@@ -6,10 +6,17 @@
 <div class="row g-4">
     <div class="col-lg-4">
         <div class="pulse-card text-center">
-            <div class="rounded-circle bg-light border text-center fw-bold mx-auto mb-3" style="width:72px; height:72px; line-height:70px; font-size:2rem; color:var(--brand-green);">
-                {{ current_user.first_name[0] }}
-            </div>
+            {% if current_user.avatar and current_user.avatar != 'default-avatar.png' %}
+                <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="Profile Photo" class="rounded-circle border mx-auto mb-3 d-block" style="width:84px; height:84px; object-fit:cover;">
+            {% else %}
+                <div class="rounded-circle bg-light border text-center fw-bold mx-auto mb-3" style="width:72px; height:72px; line-height:70px; font-size:1.65rem; color:var(--brand-green);">
+                    {{ current_user.initials }}
+                </div>
+            {% endif %}
             <h5 class="fw-bold mb-1">{{ current_user.full_name }}</h5>
+            {% if current_user.username %}
+                <div class="small text-muted mb-1">@{{ current_user.username }}</div>
+            {% endif %}
             <span class="badge bg-soft-green mb-2 text-capitalize">{{ current_user.role }}</span>
             <p class="text-muted small mb-3">{{ current_user.email }}</p>
 
@@ -19,6 +26,12 @@
                         <span class="text-muted">Enrollment:</span>
                         <span class="fw-semibold">{{ current_user.student_profile.enrollment_number }}</span>
                     </div>
+                    {% if current_user.student_profile.branch %}
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Branch:</span>
+                        <span class="fw-semibold">{{ current_user.student_profile.branch }}</span>
+                    </div>
+                    {% endif %}
                     <div class="d-flex justify-content-between py-1">
                         <span class="text-muted">Department:</span>
                         <span class="fw-semibold">{{ current_user.student_profile.department }}</span>
@@ -42,7 +55,11 @@
                 <h5 class="pulse-card-title"><i class="bi bi-pencil-square"></i> Edit Profile Information</h5>
             </div>
 
-            <form method="POST" action="{{ url_for('auth.profile') }}">
+            <form method="POST" action="{{ url_for('auth.profile') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Profile Photo (Optional)</label>
+                    <input type="file" name="profile_photo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp">
+                </div>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">First Name</label>
@@ -50,19 +67,19 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold">Last Name</label>
-                        <input type="text" name="last_name" class="form-control" value="{{ current_user.last_name }}" required>
+                        <input type="text" name="last_name" class="form-control" value="{{ current_user.last_name or '' }}" required>
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold">Phone Number</label>
-                    <input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}" placeholder="+1 (555) 000-0000">
+                    <input type="text" name="phone" class="form-control" value="{{ current_user.phone or '' }}" placeholder="+91 98765 43210">
                 </div>
 
                 {% if current_user.is_student() and current_user.student_profile %}
                     {% set prof = current_user.student_profile %}
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label small fw-semibold">Academic Program / Degree</label>
                             <select name="course" class="form-select">
                                 <option value="B.Tech" {% if prof.course == 'B.Tech' %}selected{% endif %}>B.Tech (Engineering)</option>
@@ -73,7 +90,11 @@
                                 <option value="MBA" {% if prof.course == 'MBA' %}selected{% endif %}>MBA (Management)</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Branch</label>
+                            <input type="text" name="branch" class="form-control" value="{{ prof.branch or '' }}">
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label small fw-semibold">Department</label>
                             <input type="text" name="department" class="form-control" value="{{ prof.department }}">
                         </div>

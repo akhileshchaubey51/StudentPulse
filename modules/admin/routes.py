@@ -1,9 +1,11 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response
 from flask_login import login_required, current_user
 from datetime import datetime
+import csv
+import io
 import json
 from extensions import db
-from models.user import User, StudentProfile, FacultyProfile
+from models.user import User, StudentProfile, FacultyProfile, AdminProfile
 from models.academic import Department, Course, Semester, Batch, Section, StudentBatchAssignment, FacultyBatchAssignment, FacultyStudentAssignment
 from models.company import Company, JobRole, JobRoleSkill
 from models.skill import Skill
@@ -85,21 +87,99 @@ def users():
     return render_template('admin/users.html', users=users_list, role_filter=role_filter, search=search)
 
 
+@admin_bp.route('/export-users')
+def export_users():
+    """Export registered users (and student/faculty details) as CSV for Excel/Sheets."""
+    role_filter = request.args.get('role', 'all')
+    query = User.query
+    if role_filter != 'all':
+        query = query.filter_by(role=role_filter)
+    users_list = query.order_by(User.created_at.desc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        'ID', 'First Name', 'Last Name', 'Username', 'Email', 'Phone',
+        'Role', 'Enrollment / Faculty / Admin Code', 'Course', 'Branch',
+        'Department', 'Graduation Year', 'Status', 'Created At'
+    ])
+
+    for u in users_list:
+        code = ''
+        course = ''
+        branch = ''
+        dept = ''
+        grad_year = ''
+        if u.role == 'student' and u.student_profile:
+            sp = u.student_profile
+            code = sp.enrollment_number
+            course = sp.course or ''
+            branch = sp.branch or ''
+            dept = sp.department or ''
+            grad_year = sp.graduation_year or ''
+        elif u.role == 'faculty' and u.faculty_profile:
+            fp = u.faculty_profile
+            code = fp.faculty_id
+            dept = fp.department or ''
+        elif u.role == 'admin' and u.admin_profile:
+            code = u.admin_profile.admin_code
+
+        writer.writerow([
+            u.id,
+            u.first_name or '',
+            u.last_name or '',
+            u.username or '',
+            u.email,
+            u.phone or '',
+            u.role,
+            code,
+            course,
+            branch,
+            dept,
+            grad_year,
+            'Active' if u.is_active else 'Deactivated',
+            u.created_at.strftime('%Y-%m-%d %H:%M:%S') if u.created_at else ''
+        ])
+
+    csv_data = output.getvalue()
+    return Response(
+        csv_data,
+        mimetype='text/csv',
+        headers={'Content-Disposition': f'attachment; filename=student_pulse_{role_filter}_users.csv'}
+    )
+
+
 @admin_bp.route('/create-user', methods=['GET', 'POST'])
 def create_user():
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
+        username = request.form.get('username', '').strip().lower() or None
+        phone = request.form.get('phone', '').strip() or None
         password = request.form.get('password', '')
         first_name = request.form.get('first_name', '').strip()
         last_name = request.form.get('last_name', '').strip()
-        role = request.form.get('role', 'student')
+        role = request.form.get('role', 'faculty').strip().lower()
+
+        if role not in ('student', 'faculty', 'admin'):
+            flash('Invalid role selected.', 'danger')
+            return redirect(url_for('admin.create_user'))
+
+        if not first_name or not last_name or not email or not password:
+            flash('First name, last name, email, and password are required.', 'danger')
+            return redirect(url_for('admin.create_user', role=role))
 
         if User.query.filter_by(email=email).first():
             flash('A user with this email already exists.', 'danger')
-            return redirect(url_for('admin.users'))
+            return redirect(url_for('admin.create_user', role=role))
+
+        if username and User.query.filter_by(username=username).first():
+            flash('A user with this username already exists.', 'danger')
+            return redirect(url_for('admin.create_user', role=role))
 
         user = User(
             email=email,
+            username=username,
+            phone=phone,
             first_name=first_name,
             last_name=last_name,
             role=role,
@@ -110,13 +190,22 @@ def create_user():
         db.session.flush()
 
         if role == 'student':
-            enrollment = request.form.get('enrollment_number', f"STU{user.id:04d}")
+            enrollment = request.form.get('enrollment_number', '').strip().upper() or f"STU{user.id:04d}"
             dept = request.form.get('department', 'Computer Science & Engineering')
+            course = request.form.get('course', 'B.Tech').strip() or 'B.Tech'
+            branch = request.form.get('branch', '').strip() if course == 'B.Tech' else ''
+            try:
+                grad_year = int(request.form.get('graduation_year') or 2026)
+            except (TypeError, ValueError):
+                grad_year = 2026
             stud = StudentProfile(
                 user_id=user.id,
                 enrollment_number=enrollment,
+                college='KIET Group of Institutions',
+                course=course,
+                branch=branch,
                 department=dept,
-                graduation_year=int(request.form.get('graduation_year', 2026))
+                graduation_year=grad_year
             )
             db.session.add(stud)
             db.session.flush()
@@ -124,23 +213,48 @@ def create_user():
             db.session.add(streak)
 
         elif role == 'faculty':
-            faculty_id = request.form.get('faculty_id', f"FAC{user.id:03d}")
+            faculty_id = request.form.get('faculty_id', '').strip().upper() or f"FAC-KIET-{user.id:03d}"
             dept = request.form.get('department', 'Computer Science & Engineering')
-            designation = request.form.get('designation', 'Assistant Professor')
+            designation = request.form.get('designation', 'Assistant Professor & Placement Mentor').strip() or 'Assistant Professor'
+            cabin_room = request.form.get('cabin_room', 'Block C - 304').strip() or 'Block C - 304'
+            office_hours = request.form.get('office_hours', 'Mon-Fri 2:00 PM - 4:00 PM').strip() or 'Mon-Fri 2:00 PM - 4:00 PM'
+            if FacultyProfile.query.filter_by(faculty_id=faculty_id).first():
+                db.session.rollback()
+                flash(f'Faculty ID "{faculty_id}" already exists.', 'danger')
+                return redirect(url_for('admin.create_user', role='faculty'))
             fac = FacultyProfile(
                 user_id=user.id,
                 faculty_id=faculty_id,
                 department=dept,
-                designation=designation
+                designation=designation,
+                cabin_room=cabin_room,
+                office_hours=office_hours
             )
             db.session.add(fac)
 
+        elif role == 'admin':
+            admin_code = request.form.get('admin_code', '').strip().upper() or f"ADM-KIET-{user.id:03d}"
+            if AdminProfile.query.filter_by(admin_code=admin_code).first():
+                db.session.rollback()
+                flash(f'Admin Code "{admin_code}" already exists.', 'danger')
+                return redirect(url_for('admin.create_user', role='admin'))
+            adm = AdminProfile(
+                user_id=user.id,
+                admin_code=admin_code,
+                super_admin=True
+            )
+            db.session.add(adm)
+
         db.session.commit()
-        flash(f'Account created successfully for {user.full_name} ({role})!', 'success')
+        role_label = 'Staff / Faculty' if role == 'faculty' else role.title()
+        flash(f'{role_label} account created successfully for {user.full_name} ({user.email})!', 'success')
         return redirect(url_for('admin.users'))
 
     departments = Department.query.all()
-    return render_template('admin/create_user.html', departments=departments)
+    selected_role = request.args.get('role', 'faculty')
+    if selected_role not in ('student', 'faculty', 'admin'):
+        selected_role = 'faculty'
+    return render_template('admin/create_user.html', departments=departments, selected_role=selected_role)
 
 
 @admin_bp.route('/toggle-user/<int:user_id>', methods=['POST'])

@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / '.env')
 
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'studentpulse_default_dev_secret_key_92741')
@@ -12,7 +14,10 @@ class Config:
     DB_FILE = (DB_DIR / 'student_pulse.db').resolve()
     
     # Resolve DATABASE_URL safely
-    env_db = os.getenv('DATABASE_URL', '')
+    env_db = os.getenv('DATABASE_URL', '').strip()
+    if env_db.startswith('postgres://'):
+        env_db = env_db.replace('postgres://', 'postgresql://', 1)
+
     if env_db and env_db.startswith('sqlite:///'):
         db_subpath = env_db.replace('sqlite:///', '')
         # If relative path, anchor to BASE_DIR
@@ -43,3 +48,13 @@ class Config:
     OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
     OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'qwen2.5-coder:1.5b')
     OLLAMA_TIMEOUT = int(os.getenv('OLLAMA_TIMEOUT', '10'))
+
+    # SMTP Email Configuration (for Real 2-Step OTP Delivery)
+    MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
+    MAIL_PORT = int(os.getenv('MAIL_PORT', '587'))
+    MAIL_USE_TLS = os.getenv('MAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
+    MAIL_USE_SSL = os.getenv('MAIL_USE_SSL', 'False').lower() in ('true', '1', 't')
+    MAIL_USERNAME = os.getenv('MAIL_USERNAME', '').strip()
+    MAIL_PASSWORD = os.getenv('MAIL_PASSWORD', '').strip()
+    MAIL_FROM = os.getenv('MAIL_FROM', '').strip() or MAIL_USERNAME
+    ADMIN_NOTIFY_EMAIL = os.getenv('ADMIN_NOTIFY_EMAIL', '').strip() or MAIL_USERNAME

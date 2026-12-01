@@ -13,8 +13,13 @@ ENV/
 env.bak/
 venv.bak/
 
-# Environment variables
+# Environment variables & local databases/uploads
+.env
 .env.local
+instance/
+database/*.db
+static/uploads/avatars/*
+!static/uploads/avatars/.gitkeep
 
 # PyCharm / VSCode / IDEs
 .idea/

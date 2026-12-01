@@ -254,9 +254,13 @@
             <div class="sidebar-user">
                 {% if current_user.is_authenticated %}
                     <div class="d-flex align-items-center gap-2 overflow-hidden mb-2">
-                        <div class="rounded-circle bg-light border text-center fw-bold" style="width:36px; height:36px; line-height:34px; color:var(--brand-green);">
-                            {{ current_user.first_name[0] }}
-                        </div>
+                        {% if current_user.avatar and current_user.avatar != 'default-avatar.png' %}
+                            <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="Avatar" class="rounded-circle border flex-shrink-0" style="width:36px; height:36px; object-fit:cover;">
+                        {% else %}
+                            <div class="rounded-circle bg-light border text-center fw-bold flex-shrink-0" style="width:36px; height:36px; line-height:34px; font-size:0.85rem; color:var(--brand-green);">
+                                {{ current_user.initials }}
+                            </div>
+                        {% endif %}
                         <div class="text-truncate">
                             <div class="fw-bold small text-truncate">{{ current_user.full_name }}</div>
                             <div class="text-muted" style="font-size:0.72rem;">{{ current_user.email }}</div>
@@ -310,10 +314,14 @@
 
                         <!-- User Profile Pill -->
                         <a href="{{ url_for('auth.profile') }}" class="topbar-user-pill text-decoration-none text-dark">
-                            <div class="rounded-circle bg-success text-white text-center fw-bold" style="width:28px; height:28px; line-height:28px; font-size:0.8rem;">
-                                {{ current_user.first_name[0] }}
-                            </div>
-                            <span class="small fw-bold d-none d-sm-inline">{{ current_user.first_name }}</span>
+                            {% if current_user.avatar and current_user.avatar != 'default-avatar.png' %}
+                                <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="Avatar" class="rounded-circle border" style="width:28px; height:28px; object-fit:cover;">
+                            {% else %}
+                                <div class="rounded-circle bg-success text-white text-center fw-bold" style="width:28px; height:28px; line-height:28px; font-size:0.72rem;">
+                                    {{ current_user.initials }}
+                                </div>
+                            {% endif %}
+                            <span class="small fw-bold d-none d-sm-inline">{{ current_user.first_name or current_user.username }}</span>
                             <span class="badge bg-light text-muted border text-capitalize d-none d-md-inline" style="font-size:0.68rem;">{{ current_user.role }}</span>
                         </a>
 

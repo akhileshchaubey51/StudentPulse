@@ -6,6 +6,7 @@ from extensions import db, login_manager
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
 
     # Initialize extensions
     db.init_app(app)
@@ -79,14 +80,72 @@ app = create_app()
 
 with app.app_context():
     db.create_all()
-    # Auto-seed if database is empty upon cloud deployment
+    # Ensure lightweight schema migrations for existing SQLite databases
     try:
-        from models.user import User
-        if not User.query.first():
-            from seed_official import seed_official_database
-            seed_official_database()
+        from sqlalchemy import inspect, text
+        inspector = inspect(db.engine)
+        if 'users' in inspector.get_table_names():
+            user_cols = {col['name'] for col in inspector.get_columns('users')}
+            if 'username' not in user_cols:
+                db.session.execute(text('ALTER TABLE users ADD COLUMN username VARCHAR(60)'))
+                db.session.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)'))
+                db.session.commit()
     except Exception as e:
-        print("Startup verification notice:", e)
+        db.session.rollback()
+        print("Schema migration notice:", e)
+
+    # Bootstrap initial Admin, Staff, and base Departments on a brand-new empty DB (e.g. fresh hosted PostgreSQL)
+    try:
+        from models.user import User, FacultyProfile, AdminProfile
+        from models.academic import Department
+
+        if Department.query.count() == 0:
+            db.session.add_all([
+                Department(name='Computer Science & Engineering', code='CSE'),
+                Department(name='Department of Computer Applications (MCA)', code='MCA'),
+                Department(name='Department of Computer Applications (BCA)', code='BCA'),
+                Department(name='Department of Business Administration (BBA)', code='BBA'),
+                Department(name='Department of Management Studies (MBA)', code='MBA'),
+                Department(name='Information Technology', code='IT'),
+            ])
+            db.session.flush()
+
+        if not User.query.filter_by(role='admin').first():
+            admin_email = os.getenv('BOOTSTRAP_ADMIN_EMAIL', 'admin@kiet.edu').strip().lower()
+            admin_pass = os.getenv('BOOTSTRAP_ADMIN_PASSWORD', 'admin@123')
+            adm = User(
+                email=admin_email,
+                username='admin',
+                first_name='KIET',
+                last_name='Admin',
+                role='admin',
+                is_active=True
+            )
+            adm.set_password(admin_pass)
+            db.session.add(adm)
+            db.session.flush()
+            db.session.add(AdminProfile(user_id=adm.id, admin_code='ADM-KIET-01', super_admin=True))
+
+        if not User.query.filter_by(role='faculty').first():
+            staff_email = os.getenv('BOOTSTRAP_STAFF_EMAIL', 'staff@kiet.edu').strip().lower()
+            staff_pass = os.getenv('BOOTSTRAP_STAFF_PASSWORD', 'staff@123')
+            fac_u = User(
+                email=staff_email,
+                username='staff',
+                first_name='KIET',
+                last_name='Staff',
+                role='faculty',
+                is_active=True
+            )
+            fac_u.set_password(staff_pass)
+            db.session.add(fac_u)
+            db.session.flush()
+            db.session.add(FacultyProfile(user_id=fac_u.id, faculty_id='FAC-KIET-01', department='Computer Science & Engineering'))
+
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        print("Bootstrap notice:", e)
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
