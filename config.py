@@ -33,6 +33,11 @@ class Config:
         SQLALCHEMY_DATABASE_URI = f"sqlite:///{DB_FILE.as_posix()}"
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {'pool_pre_ping': True, 'pool_recycle': 280}
+        if not SQLALCHEMY_DATABASE_URI.startswith('sqlite:///')
+        else {}
+    )
     
     # Uploads
     UPLOAD_FOLDER = BASE_DIR / 'static' / 'uploads'
