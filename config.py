@@ -22,13 +22,16 @@ class Config:
 
     if env_db and env_db.startswith('sqlite:///'):
         db_subpath = env_db.replace('sqlite:///', '')
-        # If relative path, anchor to BASE_DIR
-        if not (len(db_subpath) > 1 and db_subpath[1] == ':'):
-            resolved_file = (BASE_DIR / db_subpath).resolve()
+        if db_subpath == ':memory:':
+            SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
         else:
-            resolved_file = Path(db_subpath).resolve()
-        resolved_file.parent.mkdir(parents=True, exist_ok=True)
-        SQLALCHEMY_DATABASE_URI = f"sqlite:///{resolved_file.as_posix()}"
+            # If relative path, anchor to BASE_DIR
+            if not (len(db_subpath) > 1 and db_subpath[1] == ':'):
+                resolved_file = (BASE_DIR / db_subpath).resolve()
+            else:
+                resolved_file = Path(db_subpath).resolve()
+            resolved_file.parent.mkdir(parents=True, exist_ok=True)
+            SQLALCHEMY_DATABASE_URI = f"sqlite:///{resolved_file.as_posix()}"
     elif env_db:
         SQLALCHEMY_DATABASE_URI = env_db
     else:
@@ -55,13 +58,3 @@ class Config:
     OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
     OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'qwen2.5-coder:1.5b')
     OLLAMA_TIMEOUT = int(os.getenv('OLLAMA_TIMEOUT', '10'))
-
-    # SMTP Email Configuration (for Real 2-Step OTP Delivery)
-    MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
-    MAIL_PORT = int(os.getenv('MAIL_PORT', '587'))
-    MAIL_USE_TLS = os.getenv('MAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
-    MAIL_USE_SSL = os.getenv('MAIL_USE_SSL', 'False').lower() in ('true', '1', 't')
-    MAIL_USERNAME = os.getenv('MAIL_USERNAME', '').strip()
-    MAIL_PASSWORD = os.getenv('MAIL_PASSWORD', '').strip()
-    MAIL_FROM = os.getenv('MAIL_FROM', '').strip() or MAIL_USERNAME
-    ADMIN_NOTIFY_EMAIL = os.getenv('ADMIN_NOTIFY_EMAIL', '').strip() or MAIL_USERNAME

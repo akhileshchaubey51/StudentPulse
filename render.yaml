@@ -13,15 +13,3 @@ services:
         value: 3.11.9
       - key: DATABASE_URL
         sync: false
-      - key: MAIL_SERVER
-        value: smtp.gmail.com
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_USE_TLS
-        value: "True"
-      - key: MAIL_USERNAME
-        sync: false
-      - key: MAIL_PASSWORD
-        sync: false
-      - key: ADMIN_NOTIFY_EMAIL
-        sync: false

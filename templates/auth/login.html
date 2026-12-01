@@ -1217,7 +1217,7 @@
                     feedbackEl.innerHTML = `
                         <div class="alert alert-success d-flex align-items-center gap-2 py-2 small animate-bounce border-0" role="alert">
                             <span style="font-size: 1.5rem;">😊</span>
-                            <div>${data.message || 'Authenticated successfully! Redirecting to OTP...'}</div>
+                            <div>${data.message || 'Authenticated successfully! Redirecting to dashboard...'}</div>
                         </div>
                     `;
                     setTimeout(() => {
@@ -1320,7 +1320,7 @@
                 const data = await res.json();
 
                 if (data.success) {
-                    showFeedbackBanner(true, 'Login Successful! 😊', data.message || 'Credentials verified. Redirecting to OTP...');
+                    showFeedbackBanner(true, 'Login Successful! 😊', data.message || 'Credentials verified. Redirecting to dashboard...');
                     setTimeout(() => { window.location.href = data.redirect; }, 800);
                 } else {
                     showFeedbackBanner(false, 'Login Failed! 😭', data.message || 'Invalid details. Please verify and try again.');

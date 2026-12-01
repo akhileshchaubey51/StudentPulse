@@ -116,10 +116,10 @@ http://127.0.0.1:5000
 
 - **Student Registration:** Open to KIET students with an official `@kiet.edu` email at **[https://student-pulse-esbc.onrender.com/auth/register](https://student-pulse-esbc.onrender.com/auth/register)** (Branch field appears automatically when `B.Tech` is selected).
 - **Staff / Faculty & Admin Provisioning:** Staff and Administrator accounts are provisioned securely by an Administrator via **Admin Console → Add Staff / Admin** (`/admin/create-user`).
-- **2-Step Security:** Login supports Username or `@kiet.edu` Email, Captcha verification, and Email OTP verification.
+- **Login Security:** Login supports Username or `@kiet.edu` Email with role-based access and Captcha verification.
 
 > 🔑 **Special Platforms Single Sign-On (SSO):**  
-> Students can also sign in via **Google Workspace**, **KIET ERP Portal**, **Microsoft 365**, or **GitHub Student Developer** using their official `@kiet.edu` address with 2-Step OTP authentication.
+> Students can also sign in via **Google Workspace**, **KIET ERP Portal**, **Microsoft 365**, or **GitHub Student Developer** using their official `@kiet.edu` address.
 
 ---
 

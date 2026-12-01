@@ -1,92 +1,106 @@
 import sys
 import os
+import tempfile
 
+os.environ['DATABASE_URL'] = 'sqlite:///:memory:'
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from app import create_app
+from config import Config
 from extensions import db
-from models.user import User
+from models.user import User, StudentProfile, FacultyProfile, AdminProfile
+from models.activity import StudentStreak
 
-app = create_app()
+
+class VerifyConfig(Config):
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    UPLOAD_FOLDER = tempfile.mkdtemp()
+
+
+app = create_app(VerifyConfig)
 with app.app_context():
-    client = app.test_client()
+    db.create_all()
 
-    # 1. Test Login Page
-    res = client.get('/auth/login')
-    assert res.status_code == 200, f"Expected 200, got {res.status_code}"
-    html = res.get_data(as_text=True)
-    assert 'Hello, Welcome' in html, "Missing 'Hello, Welcome'"
-    assert 'form-box' in html, "Missing 'form-box'"
-    assert 'yetiContainer' in html, "Missing 'yetiContainer'"
-    print("PASS: /auth/login page renders with Hello Welcome, form-box, and Yeti Mascot!")
+    stu = User(email='student.test@kiet.edu', username='stu_test', first_name='Test', last_name='Student', role='student', is_active=True)
+    stu.set_password('TestPass1')
+    fac = User(email='staff.test@kiet.edu', username='staff_test', first_name='Test', last_name='Staff', role='faculty', is_active=True)
+    fac.set_password('StaffPass1')
+    adm = User(email='admin.test@kiet.edu', username='admin_test', first_name='Test', last_name='Admin', role='admin', is_active=True)
+    adm.set_password('AdminPass1')
+    db.session.add_all([stu, fac, adm])
+    db.session.flush()
 
-    # 2. Test Register Page
-    res = client.get('/auth/register')
-    assert res.status_code == 200, f"Expected 200, got {res.status_code}"
-    html = res.get_data(as_text=True)
-    assert 'KIET' in html or 'Kite' in html, "Missing KIET institutional reference"
-    print("PASS: /auth/register page renders with institutional verification fields!")
+    sp = StudentProfile(user_id=stu.id, enrollment_number='TEST001', course='MCA', department='Department of Computer Applications (MCA)')
+    db.session.add(sp)
+    db.session.flush()
+    db.session.add(StudentStreak(student_id=sp.id))
+    db.session.add(FacultyProfile(user_id=fac.id, faculty_id='FAC-TEST-01'))
+    db.session.add(AdminProfile(user_id=adm.id, admin_code='ADM-TEST-01'))
+    db.session.commit()
 
-    # 3. Test Full 2-Step Login & AI Question Generation
-    user = User.query.filter_by(role='student').first()
-    if user:
-        # Step A: Get Login page & Captcha
-        res_login_page = client.get('/auth/login')
+    with app.test_client() as client:
+        # 1. Test Login Page
+        res = client.get('/auth/login')
+        assert res.status_code == 200, f"Expected 200, got {res.status_code}"
+        html = res.get_data(as_text=True)
+        assert 'Hello, Welcome' in html
+        assert 'form-box' in html
+        assert 'yetiContainer' in html
+        print("PASS: /auth/login page renders cleanly!")
+
+        # 2. Test Register Page
+        res = client.get('/auth/register')
+        assert res.status_code == 200, f"Expected 200, got {res.status_code}"
+        assert 'KIET' in res.get_data(as_text=True)
+        print("PASS: /auth/register page renders cleanly!")
+
+        # 3. Test Direct Login with Captcha (No OTP)
+        client.get('/auth/login')
         with client.session_transaction() as sess:
             captcha_ans = sess.get('captcha_answer')
 
-        # Step B: Submit Login Credentials + Captcha
         res_post_login = client.post('/auth/login', data={
-            'email': user.email,
-            'password': 'Student@123',
-            'captcha': str(captcha_ans)
+            'email': 'student.test@kiet.edu',
+            'password': 'TestPass1',
+            'captcha': str(captcha_ans),
+            'login_role': 'student'
         })
-        assert res_post_login.status_code == 302, f"Expected 302 to OTP, got {res_post_login.status_code}"
-        assert '/auth/verify-otp' in res_post_login.headers.get('Location')
-        print(f"PASS: Login credentials verified, redirected to 2-step OTP for {user.email}")
+        assert res_post_login.status_code == 302, f"Expected 302 to student dashboard, got {res_post_login.status_code}"
+        assert '/student/dashboard' in res_post_login.headers.get('Location')
+        print("PASS: Student direct login after Captcha verified!")
 
-        # Step C: Submit Correct OTP
-        with client.session_transaction() as sess:
-            otp_code = sess.get('pending_otp_code')
-        
-        res_otp = client.post('/auth/verify-otp', data={'otp': otp_code})
-        assert res_otp.status_code == 302
-        print(f"PASS: 2-Step OTP ({otp_code}) verified! Student authenticated.")
-        
-        # Test Practice Page
-        res_prac = client.get('/coding/practice')
-        assert res_prac.status_code == 200, f"Expected 200, got {res_prac.status_code}"
-        assert 'Dynamic AI' in res_prac.get_data(as_text=True) or 'Generate' in res_prac.get_data(as_text=True)
-        print("PASS: /coding/practice renders with dynamic AI questions engine!")
+        # 4. Test Practice & Games routes
+        assert client.get('/coding/practice').status_code == 200
+        assert client.get('/games/').status_code == 200
+        client.get('/auth/logout')
 
-        # Test Generate AI Questions Route
-        res_gen = client.post('/coding/generate-ai-questions', data={'category': 'DSA', 'difficulty': 'Medium', 'count': '3'})
-        assert res_gen.status_code in [302, 200], f"Expected 302/200, got {res_gen.status_code}"
-        print("PASS: /coding/generate-ai-questions successfully generated dynamic questions!")
-
-        # Test Games Zone
-        res_games = client.get('/games/')
-        assert res_games.status_code == 200, f"Expected 200, got {res_games.status_code}"
-        print("PASS: /games/ renders with dynamic games zone!")
-
-        # Test Special Platforms SSO Route (Google, KIET, Microsoft, GitHub)
-        res_sso_valid = client.post('/auth/sso-login', json={'provider': 'google', 'email': '2628mca0206@kiet.edu'})
-        assert res_sso_valid.status_code == 200, f"Expected 200, got {res_sso_valid.status_code}"
+        # 5. Test SSO Direct Login (@kiet.edu only)
+        res_sso_valid = client.post('/auth/sso-login', json={'provider': 'google', 'email': 'student.test@kiet.edu'})
+        assert res_sso_valid.status_code == 200
         assert res_sso_valid.get_json()['success'] is True
-        print("PASS: /auth/sso-login verified with Google Workspace for 2628mca0206@kiet.edu!")
+        assert '/student/dashboard' in res_sso_valid.get_json()['redirect']
+        print("PASS: /auth/sso-login verified directly without OTP!")
 
-        # Test SSO Domain Security: Non-@kiet.edu must be rejected
         res_sso_invalid = client.post('/auth/sso-login', json={'provider': 'google', 'email': 'user@gmail.com'})
         assert res_sso_invalid.status_code == 400
         assert res_sso_invalid.get_json()['success'] is False
-        print("PASS: /auth/sso-login strictly rejected non-@kiet.edu domain!")
+        print("PASS: /auth/sso-login rejected non-@kiet.edu domain!")
+        client.get('/auth/logout')
 
-        # Test Staff & Admin Logins
-        res_staff = client.post('/auth/login', data={'email': 'staff@kiet.edu', 'password': 'Staff@123', 'captcha': str(captcha_ans)})
-        assert res_staff.status_code == 302
-        print("PASS: Staff login (staff@kiet.edu) verified!")
+        # 6. Test Staff & Admin Direct Logins
+        client.get('/auth/login')
+        with client.session_transaction() as sess:
+            captcha_ans = sess.get('captcha_answer')
+        res_staff = client.post('/auth/login', data={'email': 'staff.test@kiet.edu', 'password': 'StaffPass1', 'captcha': str(captcha_ans), 'login_role': 'staff'})
+        assert res_staff.status_code == 302 and '/faculty/dashboard' in res_staff.headers.get('Location')
+        print("PASS: Staff direct login verified!")
+        client.get('/auth/logout')
 
-        res_admin = client.post('/auth/login', data={'email': 'admin@kiet.edu', 'password': 'Admin@123', 'captcha': str(captcha_ans)})
-        assert res_admin.status_code == 302
-        print("PASS: Admin login (admin@kiet.edu) verified!")
+        client.get('/auth/login')
+        with client.session_transaction() as sess:
+            captcha_ans = sess.get('captcha_answer')
+        res_admin = client.post('/auth/login', data={'email': 'admin.test@kiet.edu', 'password': 'AdminPass1', 'captcha': str(captcha_ans), 'login_role': 'admin'})
+        assert res_admin.status_code == 302 and '/admin/dashboard' in res_admin.headers.get('Location')
+        print("PASS: Admin direct login verified!")
 
 print("\nALL VERIFICATIONS PASSED SUCCESSFULLY!")

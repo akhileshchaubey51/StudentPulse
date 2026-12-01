@@ -2,14 +2,13 @@ import os
 import re
 import uuid
 import random
-from datetime import datetime, timedelta
+from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, jsonify, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.utils import secure_filename
 from extensions import db
 from models.user import User, StudentProfile, FacultyProfile
 from models.activity import StudentStreak
-from services.email_service import send_otp_email, send_registration_notification_to_admin
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -140,32 +139,21 @@ def login():
             flash(f'😭 {msg}', 'danger')
             return render_template('auth/login.html', captcha_question=session.get('captcha_question'))
 
-        # 3. 2-Step OTP Validation Trigger (Send Real Email)
-        otp_code = str(random.randint(100000, 999999))
-        sent, mail_err = send_otp_email(user.email, otp_code, user.full_name)
-        if not sent:
-            new_captcha = generate_captcha()
-            if is_ajax:
-                return jsonify({'success': False, 'message': mail_err, 'emoji': '😭', 'new_captcha': new_captcha}), 500
-            flash(f'😭 {mail_err}', 'danger')
-            return render_template('auth/login.html', captcha_question=new_captcha)
+        # 3. Direct Login (Captcha + Credentials verified)
+        user.last_login = datetime.utcnow()
+        db.session.commit()
+        login_user(user, remember=remember)
 
-        session['pending_otp_code'] = otp_code
-        session['pending_otp_user_id'] = user.id
-        session['pending_otp_remember'] = remember
-        session['pending_otp_email'] = user.email
-        session['pending_otp_name'] = user.first_name
-        session['pending_otp_created_at'] = datetime.utcnow().isoformat()
-
-        flash(f'OTP has been sent to {user.email}. Please check your email inbox.', 'info')
+        target_url = _role_dashboard_url(user)
+        flash(f'😊 Welcome back, {user.first_name}!', 'success')
         if is_ajax:
             return jsonify({
                 'success': True,
-                'message': f'Credentials verified! OTP has been sent to {user.email} 😊',
+                'message': f'Login successful! Welcome back, {user.first_name} 😊',
                 'emoji': '😊',
-                'redirect': url_for('auth.verify_otp')
+                'redirect': target_url
             })
-        return redirect(url_for('auth.verify_otp'))
+        return redirect(target_url)
 
     # GET Request: Generate fresh captcha
     captcha_q = generate_captcha()
@@ -251,22 +239,6 @@ def sso_login():
         flash(f'😭 {msg}', 'danger')
         return redirect(url_for('auth.login'))
 
-    # Generate 2-Step OTP Validation Trigger (Send Real Email)
-    otp_code = str(random.randint(100000, 999999))
-    sent, mail_err = send_otp_email(user.email, otp_code, user.full_name)
-    if not sent:
-        if is_ajax:
-            return jsonify({'success': False, 'message': mail_err, 'emoji': '😭'}), 500
-        flash(f'😭 {mail_err}', 'danger')
-        return redirect(url_for('auth.login'))
-
-    session['pending_otp_code'] = otp_code
-    session['pending_otp_user_id'] = user.id
-    session['pending_otp_remember'] = True
-    session['pending_otp_email'] = user.email
-    session['pending_otp_name'] = user.first_name
-    session['pending_otp_created_at'] = datetime.utcnow().isoformat()
-
     platform_names = {
         'google': 'Google Workspace for KIET',
         'kiet': 'KIET Institutional ERP Portal',
@@ -275,87 +247,21 @@ def sso_login():
     }
     p_name = platform_names.get(provider, provider.title())
 
-    flash(f'[{p_name} Verified] OTP has been sent to {user.email}. Please check your inbox.', 'info')
+    user.last_login = datetime.utcnow()
+    db.session.commit()
+    login_user(user, remember=True)
+    target_url = _role_dashboard_url(user)
+
+    flash(f'😊 Verified with {p_name}! Welcome, {user.first_name}.', 'success')
 
     if is_ajax:
         return jsonify({
             'success': True,
-            'message': f'Verified with {p_name}! OTP sent to {user.email} 😊',
+            'message': f'Verified with {p_name}! Welcome, {user.first_name} 😊',
             'emoji': '😊',
-            'redirect': url_for('auth.verify_otp')
+            'redirect': target_url
         })
-    return redirect(url_for('auth.verify_otp'))
-
-
-@auth_bp.route('/verify-otp', methods=['GET', 'POST'])
-def verify_otp():
-    """2-Step OTP Security Verification View with Yeti Mascot reaction."""
-    user_id = session.get('pending_otp_user_id')
-    otp_code = session.get('pending_otp_code')
-    email = session.get('pending_otp_email', 'registered institutional email')
-
-    if not user_id or not otp_code:
-        flash('No pending authentication session found. Please sign in.', 'warning')
-        return redirect(url_for('auth.login'))
-
-    if request.method == 'POST':
-        created_at_raw = session.get('pending_otp_created_at')
-        if created_at_raw:
-            try:
-                created_at = datetime.fromisoformat(created_at_raw)
-                if datetime.utcnow() - created_at > timedelta(minutes=10):
-                    session.pop('pending_otp_code', None)
-                    flash('😭 OTP has expired (10 minutes limit). Please click Resend OTP or sign in again.', 'danger')
-                    return render_template('auth/verify_otp.html', email=email)
-            except ValueError:
-                pass
-
-        entered_otp = request.form.get('otp', '').strip()
-        if entered_otp == otp_code:
-            user = User.query.get(user_id)
-            if not user:
-                flash('User session invalid. Please log in again.', 'danger')
-                return redirect(url_for('auth.login'))
-
-            remember = session.get('pending_otp_remember', False)
-            # Clear pending session state
-            session.pop('pending_otp_code', None)
-            session.pop('pending_otp_user_id', None)
-            session.pop('pending_otp_remember', None)
-            session.pop('pending_otp_email', None)
-            session.pop('pending_otp_created_at', None)
-
-            user.last_login = datetime.utcnow()
-            db.session.commit()
-            login_user(user, remember=remember)
-
-            flash(f'😊 Identity verified! Welcome back, {user.first_name}.', 'success')
-            return redirect_by_role(user)
-        else:
-            flash('😭 Invalid OTP code. Please enter the exact 6-digit code sent to your email.', 'danger')
-
-    return render_template('auth/verify_otp.html', email=email)
-
-
-@auth_bp.route('/resend-otp', methods=['POST'])
-def resend_otp():
-    """Resend a fresh OTP via email for verification."""
-    user_id = session.get('pending_otp_user_id')
-    email = session.get('pending_otp_email')
-    if not user_id or not email:
-        flash('Session expired. Please sign in.', 'warning')
-        return redirect(url_for('auth.login'))
-
-    new_otp = str(random.randint(100000, 999999))
-    sent, mail_err = send_otp_email(email, new_otp, session.get('pending_otp_name', ''))
-    if not sent:
-        flash(f'😭 {mail_err}', 'danger')
-        return redirect(url_for('auth.verify_otp'))
-
-    session['pending_otp_code'] = new_otp
-    session['pending_otp_created_at'] = datetime.utcnow().isoformat()
-    flash(f'A new 6-digit OTP has been sent to {email}. Please check your inbox.', 'info')
-    return redirect(url_for('auth.verify_otp'))
+    return redirect(target_url)
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
@@ -533,10 +439,6 @@ def register():
         db.session.add(streak)
 
         db.session.commit()
-        try:
-            send_registration_notification_to_admin(new_user, student_prof)
-        except Exception:
-            pass
         login_user(new_user)
         success_msg = f'Registration successful! Welcome to Student Pulse KIET Portal, {new_user.full_name} 😊'
         if is_ajax:
@@ -601,11 +503,15 @@ def profile():
     return render_template('auth/profile.html')
 
 
-def redirect_by_role(user):
+def _role_dashboard_url(user):
     if user.role == 'student':
-        return redirect(url_for('student.dashboard'))
+        return url_for('student.dashboard')
     elif user.role == 'faculty':
-        return redirect(url_for('faculty.dashboard'))
+        return url_for('faculty.dashboard')
     elif user.role == 'admin':
-        return redirect(url_for('admin.dashboard'))
-    return redirect(url_for('auth.login'))
+        return url_for('admin.dashboard')
+    return url_for('auth.login')
+
+
+def redirect_by_role(user):
+    return redirect(_role_dashboard_url(user))
