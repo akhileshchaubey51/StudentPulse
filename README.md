@@ -7,10 +7,11 @@
 
 ---
 
-### 🌐 Live Production Application
+### 🌐 Live Production Application (Render + Neon PostgreSQL)
 
-> 🚀 **Live URL:** **[https://student-pulse-esbc.onrender.com](https://student-pulse-esbc.onrender.com)**  
-> Hosted on **Render** (Production WSGI with Gunicorn & automatic database synchronization).
+> 🚀 **Live Portal (Login / Home):** **[https://student-pulse-esbc.onrender.com](https://student-pulse-esbc.onrender.com)**  
+> 📝 **Direct Student Registration Link:** **[https://student-pulse-esbc.onrender.com/auth/register](https://student-pulse-esbc.onrender.com/auth/register)**  
+> Hosted on **Render** (Production WSGI with Gunicorn) connected to **Neon PostgreSQL** for persistent student registration & placement data.
 
 ---
 
@@ -111,13 +112,11 @@ http://127.0.0.1:5000
 
 ---
 
-### Official KIET Portals & Credentials
+### Official KIET Portal Access & Role Management
 
-| Role | Email | Password | Access / Capabilities |
-|---|---|---|---|
-| **Student** | `2628mca0206@kiet.edu` | `Student@123` | Full MCA student dashboard, 14-day streak, heatmap, study plans, capstone project, 21 interactive games, resume |
-| **Faculty / Staff** | `staff@kiet.edu` | `Staff@123` *(or `Password@123`)* | Faculty dashboard, MCA 2026-2028 cohort monitoring, at-risk flags, mentorship targets & feedback |
-| **Administrator** | `admin@kiet.edu` | `Admin@123` *(or `Password@123`)* | Full administrative control, user provisioning, academic hierarchy, placement drive management |
+- **Student Registration:** Open to KIET students with an official `@kiet.edu` email at **[https://student-pulse-esbc.onrender.com/auth/register](https://student-pulse-esbc.onrender.com/auth/register)** (Branch field appears automatically when `B.Tech` is selected).
+- **Staff / Faculty & Admin Provisioning:** Staff and Administrator accounts are provisioned securely by an Administrator via **Admin Console → Add Staff / Admin** (`/admin/create-user`).
+- **2-Step Security:** Login supports Username or `@kiet.edu` Email, Captcha verification, and Email OTP verification.
 
 > 🔑 **Special Platforms Single Sign-On (SSO):**  
 > Students can also sign in via **Google Workspace**, **KIET ERP Portal**, **Microsoft 365**, or **GitHub Student Developer** using their official `@kiet.edu` address with 2-Step OTP authentication.
