@@ -49,6 +49,9 @@ class Config:
     UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max upload
     
+    # Static file browser cache (24 hours)
+    SEND_FILE_MAX_AGE_DEFAULT = 86400
+
     # CSRF & Security
     WTF_CSRF_ENABLED = os.getenv('WTF_CSRF_ENABLED', 'False').lower() in ('true', '1', 't')
     SESSION_COOKIE_HTTPONLY = True

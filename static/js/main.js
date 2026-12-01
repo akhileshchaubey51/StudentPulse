@@ -1,16 +1,9 @@
 // Student Pulse - Advanced 3D & Modern UI Interactions
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Page Loader Fade-Out (3D Orbit Loader)
+    // 1. Page Loader Instant Hide (avoid artificial navigation delay)
     const loader = document.getElementById('pageLoader');
     if (loader) {
-        setTimeout(function () {
-            loader.classList.add('fade-out');
-            setTimeout(() => {
-                if (loader.parentNode) {
-                    loader.style.display = 'none';
-                }
-            }, 500);
-        }, 350);
+        loader.style.display = 'none';
     }
 
     // 2. Mobile Sidebar Toggle
