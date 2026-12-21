@@ -145,15 +145,58 @@
                     </select>
                 </div>
                 <div class="mb-2">
-                    <select name="student_ids" class="form-select form-select-sm" multiple size="6" required>
+                    <div class="d-flex gap-2 mb-2">
+                        <input type="text" id="studentFilterInput" class="form-control form-control-sm" placeholder="Filter by email/name (e.g. mca, btech, 2628)...">
+                        <button type="button" id="selectVisibleStudents" class="btn btn-sm btn-outline-secondary text-nowrap">Select Visible</button>
+                        <button type="button" id="clearSelectedStudents" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</button>
+                    </div>
+                    <div id="studentChecklist" class="border rounded p-2 bg-light" style="max-height: 220px; overflow-y: auto;">
                         {% for s in student_profiles %}
-                            <option value="{{ s.id }}">{{ s.user.full_name }} ({{ s.user.email }})</option>
+                            <label class="d-flex align-items-center gap-2 py-1 px-2 rounded student-item mb-1 bg-white border" style="cursor: pointer;" data-search="{{ (s.user.full_name ~ ' ' ~ s.user.email ~ ' ' ~ (s.course or '') ~ ' ' ~ (s.branch or ''))|lower }}">
+                                <input type="checkbox" name="student_ids" value="{{ s.id }}" class="form-check-input mt-0 student-checkbox">
+                                <span class="small fw-medium">{{ s.user.full_name }}</span>
+                                <span class="small text-muted">{{ s.user.email }}</span>
+                                {% if s.course %}
+                                    <span class="badge bg-secondary-subtle text-secondary ms-auto">{{ s.course }}</span>
+                                {% endif %}
+                            </label>
                         {% endfor %}
-                    </select>
-                    <div class="form-text">Hold Ctrl (or Cmd) to select multiple students.</div>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-sm btn-pulse-primary">Assign Selected Students</button>
             </form>
+            <script>
+                (function () {
+                    const filterInput = document.getElementById('studentFilterInput');
+                    const items = document.querySelectorAll('#studentChecklist .student-item');
+                    const selectVisibleBtn = document.getElementById('selectVisibleStudents');
+                    const clearBtn = document.getElementById('clearSelectedStudents');
+                    if (!filterInput) return;
+
+                    filterInput.addEventListener('input', function () {
+                        const q = this.value.trim().toLowerCase();
+                        items.forEach(item => {
+                            const match = !q || item.dataset.search.includes(q);
+                            item.classList.toggle('d-none', !match);
+                            item.classList.toggle('d-flex', match);
+                        });
+                    });
+
+                    selectVisibleBtn.addEventListener('click', function () {
+                        items.forEach(item => {
+                            if (!item.classList.contains('d-none')) {
+                                item.querySelector('.student-checkbox').checked = true;
+                            }
+                        });
+                    });
+
+                    clearBtn.addEventListener('click', function () {
+                        items.forEach(item => {
+                            item.querySelector('.student-checkbox').checked = false;
+                        });
+                    });
+                })();
+            </script>
 
             {% if student_assignments %}
                 <div class="border-top pt-3 mt-3">
