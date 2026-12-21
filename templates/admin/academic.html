@@ -66,6 +66,49 @@
                 {% endfor %}
             </div>
 
+            <!-- Create Course & Batch Forms -->
+            <form method="POST" action="{{ url_for('admin.create_course') }}" class="border-top pt-3 mb-3">
+                <h6 class="fw-bold small mb-2">Create Course:</h6>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <select name="department_id" class="form-select form-select-sm" required>
+                            <option value="">Department</option>
+                            {% for d in departments %}
+                                <option value="{{ d.id }}">{{ d.code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Course Name (e.g. MCA)" required>
+                    </div>
+                    <div class="col-3">
+                        <input type="text" name="code" class="form-control form-control-sm" placeholder="Code" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Create Course</button>
+            </form>
+
+            <form method="POST" action="{{ url_for('admin.create_batch') }}" class="border-top pt-3 mb-3">
+                <h6 class="fw-bold small mb-2">Create Batch:</h6>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <select name="course_id" class="form-select form-select-sm" required>
+                            <option value="">Course</option>
+                            {% for c in courses %}
+                                <option value="{{ c.id }}">{{ c.code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Batch (e.g. MCA 2026-28)" required>
+                    </div>
+                    <div class="col-3">
+                        <input type="number" name="graduation_year" class="form-control form-control-sm" value="2028" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Create Batch</button>
+            </form>
+
             <!-- Assign Faculty Form -->
             <form method="POST" action="{{ url_for('admin.assign_faculty_batch') }}" class="border-top pt-3">
                 <h6 class="fw-bold small mb-2">Assign Faculty to Batch:</h6>
@@ -89,6 +132,39 @@
                 </div>
                 <button type="submit" class="btn btn-sm btn-pulse-primary">Assign Mentor</button>
             </form>
+
+            <!-- Assign Students to Faculty Form -->
+            <form method="POST" action="{{ url_for('admin.assign_faculty_student') }}" class="border-top pt-3 mt-3">
+                <h6 class="fw-bold small mb-2">Assign Students to Faculty:</h6>
+                <div class="mb-2">
+                    <select name="faculty_id" class="form-select form-select-sm" required>
+                        <option value="">Select Faculty</option>
+                        {% for f in faculty_profiles %}
+                            <option value="{{ f.id }}">{{ f.user.full_name }} ({{ f.faculty_id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <select name="student_ids" class="form-select form-select-sm" multiple size="6" required>
+                        {% for s in student_profiles %}
+                            <option value="{{ s.id }}">{{ s.user.full_name }} ({{ s.user.email }})</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">Hold Ctrl (or Cmd) to select multiple students.</div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-pulse-primary">Assign Selected Students</button>
+            </form>
+
+            {% if student_assignments %}
+                <div class="border-top pt-3 mt-3">
+                    <h6 class="fw-bold small mb-2">Direct Student Assignments ({{ student_assignments|length }}):</h6>
+                    <div class="small text-muted" style="max-height: 150px; overflow-y: auto;">
+                        {% for sa in student_assignments %}
+                            <div>{{ sa.student.user.full_name }} ({{ sa.student.user.email }}) &rarr; <strong>{{ sa.faculty.user.full_name }}</strong></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>

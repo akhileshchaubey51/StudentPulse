@@ -276,7 +276,18 @@ def academic():
     depts = Department.query.all()
     batches = Batch.query.all()
     faculty_profiles = FacultyProfile.query.all()
-    return render_template('admin/academic.html', departments=depts, batches=batches, faculty_profiles=faculty_profiles)
+    student_profiles = StudentProfile.query.all()
+    student_assignments = FacultyStudentAssignment.query.all()
+    courses = Course.query.all()
+    return render_template(
+        'admin/academic.html',
+        departments=depts,
+        batches=batches,
+        courses=courses,
+        faculty_profiles=faculty_profiles,
+        student_profiles=student_profiles,
+        student_assignments=student_assignments,
+    )
 
 
 @admin_bp.route('/create-department', methods=['POST'])
@@ -296,6 +307,53 @@ def create_department():
     return redirect(url_for('admin.academic'))
 
 
+@admin_bp.route('/create-course', methods=['POST'])
+def create_course():
+    department_id = request.form.get('department_id', type=int)
+    name = request.form.get('name', '').strip()
+    code = request.form.get('code', '').strip().upper()
+    total_semesters = request.form.get('total_semesters', type=int) or 4
+
+    if not department_id or not name or not code:
+        flash('Department, Course Name, and Code are required.', 'warning')
+        return redirect(url_for('admin.academic'))
+
+    if Course.query.filter_by(code=code).first():
+        flash('Course code already exists.', 'warning')
+        return redirect(url_for('admin.academic'))
+
+    course = Course(department_id=department_id, name=name, code=code, total_semesters=total_semesters)
+    db.session.add(course)
+    db.session.flush()
+    db.session.add(Semester(course_id=course.id, number=1))
+    db.session.commit()
+    flash(f'Course "{name}" created.', 'success')
+    return redirect(url_for('admin.academic'))
+
+
+@admin_bp.route('/create-batch', methods=['POST'])
+def create_batch():
+    course_id = request.form.get('course_id', type=int)
+    name = request.form.get('name', '').strip()
+    graduation_year = request.form.get('graduation_year', type=int) or 2028
+
+    if not course_id or not name:
+        flash('Course and Batch Name are required.', 'warning')
+        return redirect(url_for('admin.academic'))
+
+    sem = Semester.query.filter_by(course_id=course_id).first()
+    if not sem:
+        sem = Semester(course_id=course_id, number=1)
+        db.session.add(sem)
+        db.session.flush()
+
+    batch = Batch(semester_id=sem.id, name=name, graduation_year=graduation_year)
+    db.session.add(batch)
+    db.session.commit()
+    flash(f'Batch "{name}" created.', 'success')
+    return redirect(url_for('admin.academic'))
+
+
 @admin_bp.route('/assign-faculty-batch', methods=['POST'])
 def assign_faculty_batch():
     faculty_id = request.form.get('faculty_id', type=int)
@@ -309,6 +367,30 @@ def assign_faculty_batch():
         flash('Faculty member successfully assigned to batch.', 'success')
     else:
         flash('This faculty assignment already exists.', 'info')
+    return redirect(url_for('admin.academic'))
+
+
+@admin_bp.route('/assign-faculty-student', methods=['POST'])
+def assign_faculty_student():
+    faculty_id = request.form.get('faculty_id', type=int)
+    student_ids = request.form.getlist('student_ids', type=int)
+
+    if not faculty_id or not student_ids:
+        flash('Please select a faculty member and at least one student.', 'warning')
+        return redirect(url_for('admin.academic'))
+
+    added = 0
+    for sid in student_ids:
+        existing = FacultyStudentAssignment.query.filter_by(faculty_id=faculty_id, student_id=sid).first()
+        if not existing:
+            db.session.add(FacultyStudentAssignment(faculty_id=faculty_id, student_id=sid))
+            added += 1
+
+    db.session.commit()
+    if added:
+        flash(f'Assigned {added} student(s) to faculty mentor.', 'success')
+    else:
+        flash('Selected student(s) are already assigned to this faculty.', 'info')
     return redirect(url_for('admin.academic'))
 
 
