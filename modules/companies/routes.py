@@ -2,7 +2,9 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from datetime import date
 from extensions import db
-from models.company import Company, JobRole, JobRoleSkill
+from datetime import date, timedelta
+from models.company import Company, JobRole
+from models.campus_drive import CampusDrive, JobRoleSkill
 
 companies_bp = Blueprint('companies', __name__, url_prefix='/companies')
 
@@ -94,9 +96,24 @@ def add_custom():
         min_cgpa=6.0
     )
     db.session.add(role)
+
+    target_course = request.form.get('target_course', 'All').strip()
+    if target_course == 'All':
+        target_course = 'B.Tech, MCA, BCA, MBA, BBA'
+
+    db.session.add(CampusDrive(
+        company_id=new_comp.id,
+        role_title=role_title,
+        ctc_package=ctc,
+        eligible_courses=target_course,
+        description=description or f'Campus hiring drive by {name} for {role_title}.',
+        apply_link=website if website else None,
+        status='Active',
+        last_date_to_apply=date.today() + timedelta(days=30),
+    ))
     db.session.commit()
 
-    flash(f'Company "{name}" has been successfully added to your catalog and is now available for tracking!', 'success')
+    flash(f'"{name}" added to Companies & Campus Hiring Drives!', 'success')
     return redirect(url_for('companies.index', q=name))
 
 
