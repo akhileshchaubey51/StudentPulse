@@ -54,8 +54,14 @@
                     <div class="col-6">
                         <label class="form-label small fw-semibold">Target Course</label>
                         <select name="target_course" class="form-select form-select-sm">
-                            <option value="All">All Courses</option>
-                            {% for c in courses %}
+                            <option value="All">All University Courses</option>
+                            <option value="B.Tech">B.Tech</option>
+                            <option value="B.Tech CSE">B.Tech CSE</option>
+                            <option value="MCA">MCA</option>
+                            <option value="BCA">BCA</option>
+                            <option value="MBA">MBA</option>
+                            <option value="BBA">BBA</option>
+                            {% for c in courses if c not in ['B.Tech', 'B.Tech CSE', 'MCA', 'BCA', 'MBA', 'BBA'] %}
                                 <option value="{{ c }}">{{ c }}</option>
                             {% endfor %}
                         </select>
@@ -104,8 +110,9 @@
                                 <td class="small"><span class="badge bg-primary-subtle text-primary">{{ c.tier or 'Hiring' }}</span></td>
                                 <td class="small text-muted">{{ (c.description or '-')[:60] }}{% if c.description and c.description|length > 60 %}...{% endif %}</td>
                                 <td class="small">
-                                    {% if c.website %}
-                                        <a href="{{ c.website }}" target="_blank" rel="noopener">Open</a>
+                                    {% set apply_link = c.careers_url or c.website %}
+                                    {% if apply_link %}
+                                        <a href="{{ apply_link }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0 px-2">Apply Now</a>
                                     {% else %}
                                         -
                                     {% endif %}
