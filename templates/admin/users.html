@@ -26,11 +26,11 @@
 
 <div class="pulse-card">
     <form method="GET" action="{{ url_for('admin.users') }}" class="row g-2 align-items-center mb-3">
-        <div class="col-md-6">
-            <input type="text" name="q" class="form-control" placeholder="Search user by name or email..." value="{{ search }}">
-        </div>
         <div class="col-md-4">
-            <select name="role" class="form-select" onchange="this.form.submit()">
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="Search user by name or email..." value="{{ search }}">
+        </div>
+        <div class="col-md-2">
+            <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="all" {% if role_filter == 'all' %}selected{% endif %}>All Roles</option>
                 <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
                 <option value="faculty" {% if role_filter == 'faculty' %}selected{% endif %}>Faculty</option>
@@ -38,7 +38,14 @@
             </select>
         </div>
         <div class="col-md-2">
-            <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+            <input type="number" name="inactive_days" min="0" class="form-control form-control-sm" placeholder="Inactive ≥ days (e.g. 10)" value="{{ inactive_days if inactive_days is not none else '' }}">
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="min_active" min="0" class="form-control form-control-sm" placeholder="Min active days (e.g. 2)" value="{{ min_active if min_active is not none else '' }}">
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-pulse-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
         </div>
     </form>
 
@@ -50,6 +57,7 @@
                     <th>Contact &amp; Email</th>
                     <th>Academic / ID</th>
                     <th>Role</th>
+                    <th>Activity</th>
                     <th>Status</th>
                     <th>Created At</th>
                     <th class="text-end">Actions</th>
@@ -100,6 +108,21 @@
                             <span class="badge {% if u.role == 'student' %}badge-soft-green{% elif u.role == 'faculty' %}badge-soft-blue{% else %}badge-soft-yellow{% endif %} text-capitalize">
                                 {{ u.role }}
                             </span>
+                        </td>
+                        <td class="small">
+                            {% set act = user_activity.get(u.id, {}) %}
+                            {% if act.get('days_inactive') is none %}
+                                <span class="badge bg-secondary-subtle text-secondary">Never Active</span>
+                            {% elif act.get('days_inactive') == 0 %}
+                                <span class="badge bg-success-subtle text-success">Active Today</span>
+                            {% elif act.get('days_inactive') >= 10 %}
+                                <span class="badge bg-danger-subtle text-danger">Inactive {{ act.get('days_inactive') }}d</span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-dark">{{ act.get('days_inactive') }}d ago</span>
+                            {% endif %}
+                            <div class="text-muted" style="font-size:0.72rem;">
+                                {{ act.get('active_days', 0) }} active day(s)
+                            </div>
                         </td>
                         <td>
                             {% if u.is_active %}

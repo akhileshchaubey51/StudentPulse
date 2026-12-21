@@ -76,6 +76,8 @@ def reset_demo_data():
 def users():
     role_filter = request.args.get('role', 'all')
     search = request.args.get('q', '').strip()
+    inactive_days = request.args.get('inactive_days', type=int)
+    min_active = request.args.get('min_active', type=int)
 
     query = User.query
     if role_filter != 'all':
@@ -84,7 +86,38 @@ def users():
         query = query.filter(User.email.ilike(f"%{search}%") | User.first_name.ilike(f"%{search}%") | User.last_name.ilike(f"%{search}%"))
 
     users_list = query.order_by(User.created_at.desc()).all()
-    return render_template('admin/users.html', users=users_list, role_filter=role_filter, search=search)
+    today = datetime.utcnow().date()
+    user_activity = {}
+    filtered_users = []
+
+    for u in users_list:
+        streak = u.student_profile.streak if (u.role == 'student' and u.student_profile) else None
+        last_active = u.last_login.date() if u.last_login else (streak.last_active_date if streak else None)
+        days_inactive = (today - last_active).days if last_active else None
+        active_days = (streak.total_active_days or 0) if streak else (1 if u.last_login else 0)
+
+        if inactive_days is not None:
+            if days_inactive is not None and days_inactive < inactive_days:
+                continue
+        if min_active is not None and active_days < min_active:
+            continue
+
+        user_activity[u.id] = {
+            'last_active': last_active,
+            'days_inactive': days_inactive,
+            'active_days': active_days,
+        }
+        filtered_users.append(u)
+
+    return render_template(
+        'admin/users.html',
+        users=filtered_users,
+        user_activity=user_activity,
+        role_filter=role_filter,
+        search=search,
+        inactive_days=inactive_days,
+        min_active=min_active,
+    )
 
 
 @admin_bp.route('/export-users')
