@@ -103,12 +103,13 @@ def add_custom():
 
     db.session.add(CampusDrive(
         company_id=new_comp.id,
-        role_title=role_title,
-        ctc_package=ctc,
+        title=f'{name} - {role_title}',
+        package_ctc=ctc,
         eligible_courses=target_course,
         description=description or f'Campus hiring drive by {name} for {role_title}.',
-        apply_link=website if website else None,
+        application_link=website if website else None,
         status='Active',
+        drive_date=date.today() + timedelta(days=7),
         last_date_to_apply=date.today() + timedelta(days=30),
     ))
     db.session.commit()
