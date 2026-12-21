@@ -8,6 +8,7 @@ from models.study_plan import StudyTask
 from models.project import StudentProject, ProjectReview
 from models.faculty import FacultyFeedback, MentorshipTarget, MentorshipSession
 from models.activity import StudentActivityLog
+from models.company import Company
 from services.activity_service import get_heatmap_data
 from services.notification_service import send_notification
 
@@ -43,6 +44,16 @@ def dashboard():
     if not profile and not current_user.is_admin():
         flash('Faculty profile not configured.', 'danger')
         return redirect(url_for('auth.logout'))
+
+    if profile and profile.department and 'placement' in profile.department.lower():
+        companies = Company.query.order_by(Company.id.desc()).all()
+        all_students = StudentProfile.query.all()
+        return render_template(
+            'faculty/placement_dashboard.html',
+            profile=profile,
+            companies=companies,
+            students=all_students,
+        )
 
     fac_id = profile.id if profile else 0
     auth_student_ids = get_authorized_student_ids(fac_id)

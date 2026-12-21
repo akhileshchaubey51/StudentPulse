@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Placement Cell Dashboard - Student Pulse{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-briefcase-fill text-primary me-2"></i>Placement Cell Dashboard</h3>
+        <p class="text-muted mb-0 small">Manage campus recruitment companies and track student placement readiness.</p>
+    </div>
+    <a href="{{ url_for('companies.index') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-buildings me-1"></i> View Full Company Catalog
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="pulse-card">
+            <div class="text-muted small">Total Companies</div>
+            <div class="fs-3 fw-bold">{{ companies|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="pulse-card">
+            <div class="text-muted small">Total Registered Students</div>
+            <div class="fs-3 fw-bold">{{ students|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="pulse-card">
+            <div class="text-muted small">Department</div>
+            <div class="fs-5 fw-bold text-primary">{{ profile.department }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="pulse-card">
+            <h5 class="fw-bold mb-3"><i class="bi bi-building-add text-primary me-2"></i>Add New Company</h5>
+            <form method="POST" action="{{ url_for('companies.add_custom') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Company Name *</label>
+                    <input type="text" name="company_name" class="form-control form-control-sm" placeholder="e.g. TCS, Infosys, Google" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Industry / Tier</label>
+                    <input type="text" name="industry" class="form-control form-control-sm" value="Global Tech MNCs">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Website</label>
+                    <input type="url" name="website" class="form-control form-control-sm" placeholder="https://...">
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Role Title</label>
+                        <input type="text" name="role_title" class="form-control form-control-sm" value="Campus Associate">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">CTC Range</label>
+                        <input type="text" name="ctc_range" class="form-control form-control-sm" value="Competitive LPA">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Brief hiring details..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-pulse-primary btn-sm w-100">Add Company</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="pulse-card">
+            <h5 class="fw-bold mb-3"><i class="bi bi-buildings text-success me-2"></i>Companies ({{ companies|length }})</h5>
+            <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Company</th>
+                            <th>Tier / Industry</th>
+                            <th>Website</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in companies %}
+                            <tr>
+                                <td class="fw-semibold small">{{ c.name }}</td>
+                                <td class="small text-muted">{{ c.tier or '-' }}</td>
+                                <td class="small">
+                                    {% if c.website %}
+                                        <a href="{{ c.website }}" target="_blank" rel="noopener">Visit</a>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="3" class="text-center text-muted small py-3">No companies added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
