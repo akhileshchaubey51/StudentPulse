@@ -53,7 +53,10 @@ def index():
 @companies_bp.route('/add-custom', methods=['POST'])
 @login_required
 def add_custom():
-    """Allows students/faculty/admin to add or suggest an unlisted custom company."""
+    """Allows faculty/placement staff and admin to add an unlisted custom company."""
+    if not (current_user.is_faculty() or current_user.is_admin()):
+        flash('Only faculty/placement staff or admins can add companies.', 'warning')
+        return redirect(url_for('companies.index'))
     name = request.form.get('company_name', '').strip()
     industry = request.form.get('industry', 'Global Tech MNCs').strip()
     website = request.form.get('website', '').strip()
