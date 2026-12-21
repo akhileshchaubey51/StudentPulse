@@ -3,8 +3,8 @@ from flask_login import login_required, current_user
 from datetime import date
 from extensions import db
 from datetime import date, timedelta
-from models.company import Company, JobRole
-from models.campus_drive import CampusDrive, JobRoleSkill
+from models.company import Company, JobRole, JobRoleSkill
+from models.campus_drive import CampusDrive
 
 companies_bp = Blueprint('companies', __name__, url_prefix='/companies')
 
