@@ -24,6 +24,7 @@
         <div class="col-md-5">
             <input type="text" name="q" class="form-control" placeholder="Search by company or job role..." value="{{ search }}">
         </div>
+        {% if not current_user.is_student() %}
         <div class="col-md-4">
             <select name="course" class="form-select" onchange="this.form.submit()">
                 <option value="all" {% if course_filter == 'all' %}selected{% endif %}>All Programs (B.Tech, BCA, MCA, B.Pharma, MBA)</option>
@@ -35,6 +36,7 @@
                 <option value="MBA" {% if course_filter == 'MBA' %}selected{% endif %}>MBA (Management)</option>
             </select>
         </div>
+        {% endif %}
         <div class="col-md-3">
             <button type="submit" class="btn btn-outline-secondary w-100 fw-bold">Filter Drives</button>
         </div>

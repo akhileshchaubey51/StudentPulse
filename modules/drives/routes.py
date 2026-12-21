@@ -23,9 +23,15 @@ def index():
 
     drives = query.order_by(CampusDrive.last_date_to_apply.asc()).all()
 
-    # Filter in python for comma-separated courses
-    if course_filter != 'all':
-        drives = [d for d in drives if course_filter.lower() in d.eligible_courses.lower()]
+    # Auto-filter for students by their own course; allow course_filter for staff/admin
+    if current_user.is_student() and current_user.student_profile and current_user.student_profile.course:
+        stu_course = current_user.student_profile.course.strip().lower()
+        drives = [
+            d for d in drives
+            if 'all' in (d.eligible_courses or '').lower() or stu_course in (d.eligible_courses or '').lower()
+        ]
+    elif course_filter != 'all':
+        drives = [d for d in drives if course_filter.lower() in (d.eligible_courses or '').lower()]
 
     if search:
         drives = [d for d in drives if search.lower() in d.title.lower() or search.lower() in d.company.name.lower()]
