@@ -1,54 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Placement Cell Dashboard - Student Pulse{% endblock %}
+{% block title %}Placement Cell Panel - Student Pulse{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h3 class="fw-bold mb-1"><i class="bi bi-briefcase-fill text-primary me-2"></i>Placement Cell Dashboard</h3>
-        <p class="text-muted mb-0 small">Manage campus recruitment companies and track student placement readiness.</p>
+        <h3 class="fw-bold mb-1"><i class="bi bi-briefcase-fill text-primary me-2"></i>Placement Cell Panel</h3>
+        <p class="text-muted mb-0 small">Latest hiring drives, company management, and college-wide student eligibility.</p>
     </div>
-    <a href="{{ url_for('companies.index') }}" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-buildings me-1"></i> View Full Company Catalog
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('companies.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-buildings me-1"></i> Company Catalog &amp; Prep
+        </a>
+    </div>
 </div>
 
+<!-- Overview Stats -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="pulse-card">
-            <div class="text-muted small">Total Companies</div>
-            <div class="fs-3 fw-bold">{{ companies|length }}</div>
+            <div class="text-muted small">Active Hiring Companies</div>
+            <div class="fs-3 fw-bold text-primary">{{ companies|length }}</div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="pulse-card">
-            <div class="text-muted small">Total Registered Students</div>
-            <div class="fs-3 fw-bold">{{ students|length }}</div>
+            <div class="text-muted small">Total College Students</div>
+            <div class="fs-3 fw-bold text-success">{{ students|length }}</div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="pulse-card">
-            <div class="text-muted small">Department</div>
-            <div class="fs-5 fw-bold text-primary">{{ profile.department }}</div>
+            <div class="text-muted small">Courses / Streams</div>
+            <div class="fs-5 fw-bold">{{ courses|join(', ') if courses else 'All' }}</div>
         </div>
     </div>
 </div>
 
-<div class="row g-4">
+<!-- Latest Hiring & Add Company -->
+<div class="row g-4 mb-4">
     <div class="col-lg-5">
-        <div class="pulse-card">
-            <h5 class="fw-bold mb-3"><i class="bi bi-building-add text-primary me-2"></i>Add New Company</h5>
+        <div class="pulse-card h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-building-add text-primary me-2"></i>Post New Hiring / Company</h5>
             <form method="POST" action="{{ url_for('companies.add_custom') }}">
                 <div class="mb-2">
                     <label class="form-label small fw-semibold">Company Name *</label>
-                    <input type="text" name="company_name" class="form-control form-control-sm" placeholder="e.g. TCS, Infosys, Google" required>
+                    <input type="text" name="company_name" class="form-control form-control-sm" placeholder="e.g. TCS, Infosys, Accenture" required>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold">Industry / Tier</label>
-                    <input type="text" name="industry" class="form-control form-control-sm" value="Global Tech MNCs">
-                </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold">Website</label>
-                    <input type="url" name="website" class="form-control form-control-sm" placeholder="https://...">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Industry / Tier</label>
+                        <input type="text" name="industry" class="form-control form-control-sm" value="Global Tech MNCs">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Target Course</label>
+                        <select name="target_course" class="form-select form-select-sm">
+                            <option value="All">All Courses</option>
+                            {% for c in courses %}
+                                <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
                 <div class="row g-2 mb-2">
                     <div class="col-6">
@@ -60,42 +71,48 @@
                         <input type="text" name="ctc_range" class="form-control form-control-sm" value="Competitive LPA">
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Description</label>
-                    <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Brief hiring details..."></textarea>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Website / Apply Link</label>
+                    <input type="url" name="website" class="form-control form-control-sm" placeholder="https://...">
                 </div>
-                <button type="submit" class="btn btn-pulse-primary btn-sm w-100">Add Company</button>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Eligibility Criteria &amp; Details</label>
+                    <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="e.g. Min 7.0 CGPA, MCA/B.Tech, no active backlogs..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-pulse-primary btn-sm w-100">Publish Hiring Drive</button>
             </form>
         </div>
     </div>
 
     <div class="col-lg-7">
-        <div class="pulse-card">
-            <h5 class="fw-bold mb-3"><i class="bi bi-buildings text-success me-2"></i>Companies ({{ companies|length }})</h5>
+        <div class="pulse-card h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-megaphone text-success me-2"></i>Latest Hiring Drives ({{ companies|length }})</h5>
             <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
                 <table class="table table-hover table-sm align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Company</th>
-                            <th>Tier / Industry</th>
-                            <th>Website</th>
+                            <th>Tier / Category</th>
+                            <th>Details</th>
+                            <th>Link</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for c in companies %}
                             <tr>
                                 <td class="fw-semibold small">{{ c.name }}</td>
-                                <td class="small text-muted">{{ c.tier or '-' }}</td>
+                                <td class="small"><span class="badge bg-primary-subtle text-primary">{{ c.tier or 'Hiring' }}</span></td>
+                                <td class="small text-muted">{{ (c.description or '-')[:60] }}{% if c.description and c.description|length > 60 %}...{% endif %}</td>
                                 <td class="small">
                                     {% if c.website %}
-                                        <a href="{{ c.website }}" target="_blank" rel="noopener">Visit</a>
+                                        <a href="{{ c.website }}" target="_blank" rel="noopener">Open</a>
                                     {% else %}
                                         -
                                     {% endif %}
                                 </td>
                             </tr>
                         {% else %}
-                            <tr><td colspan="3" class="text-center text-muted small py-3">No companies added yet.</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted small py-3">No hiring drives posted yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -103,4 +120,76 @@
         </div>
     </div>
 </div>
+
+<!-- College-wide Student Eligibility & Filter -->
+<div class="pulse-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-people-fill text-primary me-2"></i>All Students &amp; Eligibility Filter ({{ students|length }})</h5>
+        <div class="d-flex flex-wrap gap-2">
+            <input type="text" id="plcSearch" class="form-control form-control-sm" style="width: 210px;" placeholder="Search name, email, branch...">
+            <select id="plcCourse" class="form-select form-select-sm" style="width: 140px;">
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                    <option value="{{ c|lower }}">{{ c }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" id="plcMinCgpa" step="0.1" min="0" max="10" class="form-control form-control-sm" style="width: 120px;" placeholder="Min CGPA">
+        </div>
+    </div>
+    <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Course / Branch</th>
+                    <th>CGPA</th>
+                    <th>Active Days</th>
+                </tr>
+            </thead>
+            <tbody id="plcStudentRows">
+                {% for s in students %}
+                    <tr class="plc-row"
+                        data-search="{{ (s.user.full_name ~ ' ' ~ s.user.email ~ ' ' ~ (s.branch or ''))|lower }}"
+                        data-course="{{ (s.course or '')|lower }}"
+                        data-cgpa="{{ s.cgpa or 0 }}">
+                        <td class="fw-semibold small">{{ s.user.full_name }}</td>
+                        <td class="small text-muted">{{ s.user.email }}</td>
+                        <td class="small">
+                            <span class="badge bg-secondary-subtle text-secondary">{{ s.course or '-' }}</span>
+                            {% if s.branch %}<span class="text-muted ms-1">{{ s.branch }}</span>{% endif %}
+                        </td>
+                        <td class="small fw-semibold">{{ s.cgpa or '-' }}</td>
+                        <td class="small">{{ s.streak.total_active_days if s.streak else 0 }}d</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const searchEl = document.getElementById('plcSearch');
+        const courseEl = document.getElementById('plcCourse');
+        const cgpaEl = document.getElementById('plcMinCgpa');
+        const rows = document.querySelectorAll('#plcStudentRows .plc-row');
+        if (!searchEl) return;
+
+        function applyFilters() {
+            const q = searchEl.value.trim().toLowerCase();
+            const course = courseEl.value;
+            const minCgpa = parseFloat(cgpaEl.value) || 0;
+            rows.forEach(r => {
+                const matchQ = !q || r.dataset.search.includes(q);
+                const matchC = !course || r.dataset.course === course;
+                const matchG = (parseFloat(r.dataset.cgpa) || 0) >= minCgpa;
+                r.style.display = (matchQ && matchC && matchG) ? '' : 'none';
+            });
+        }
+        searchEl.addEventListener('input', applyFilters);
+        courseEl.addEventListener('change', applyFilters);
+        cgpaEl.addEventListener('input', applyFilters);
+    })();
+</script>
 {% endblock %}

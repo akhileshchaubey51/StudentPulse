@@ -45,14 +45,20 @@ def dashboard():
         flash('Faculty profile not configured.', 'danger')
         return redirect(url_for('auth.logout'))
 
-    if profile and profile.department and 'placement' in profile.department.lower():
+    is_placement = (
+        current_user.email.lower() in ('placement@kiet.edu', 'placement@kite.edu')
+        or (profile and profile.department and 'placement' in profile.department.lower())
+    )
+    if is_placement:
         companies = Company.query.order_by(Company.id.desc()).all()
         all_students = StudentProfile.query.all()
+        courses = sorted({s.course for s in all_students if s.course})
         return render_template(
             'faculty/placement_dashboard.html',
             profile=profile,
             companies=companies,
             students=all_students,
+            courses=courses,
         )
 
     fac_id = profile.id if profile else 0
